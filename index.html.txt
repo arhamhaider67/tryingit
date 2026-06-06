@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShopEase Pro</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+body{
+  margin:0;
+  font-family:Inter;
+  background:#0b0f17;
+  color:white;
+}
+
+/* NAV */
+nav{
+  display:flex;
+  justify-content:space-between;
+  padding:15px 25px;
+  background:#111827;
+  position:sticky;
+  top:0;
+}
+
+.logo{
+  font-weight:700;
+  font-size:20px;
+}
+
+/* HERO */
+.hero{
+  text-align:center;
+  padding:60px 20px;
+}
+
+.hero h1{
+  font-size:42px;
+}
+
+/* PRODUCTS */
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:15px;
+  padding:20px;
+}
+
+.card{
+  background:#111827;
+  padding:12px;
+  border-radius:14px;
+  transition:0.2s;
+}
+
+.card:hover{
+  transform:translateY(-5px);
+}
+
+.card img{
+  width:100%;
+  height:180px;
+  object-fit:cover;
+  border-radius:10px;
+}
+
+/* BUTTONS */
+button{
+  padding:8px 12px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.primary{ background:#22c55e; }
+.admin{ background:#3b82f6; color:white; }
+.danger{ background:#ef4444; color:white; }
+
+/* ADMIN */
+#adminPanel{
+  display:none;
+  padding:20px;
+  background:#0f172a;
+}
+
+input{
+  width:100%;
+  padding:10px;
+  margin:5px 0;
+  border-radius:8px;
+  border:none;
+}
+
+/* CART */
+.cartBox{
+  position:fixed;
+  right:20px;
+  top:80px;
+  background:#111827;
+  padding:15px;
+  border-radius:12px;
+  width:250px;
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+  <div class="logo">ShopEase Pro</div>
+  <div>
+    <button class="admin" onclick="openAdmin()">Admin</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <h1>Shop Like Shopify 🚀</h1>
+  <p>Premium modern store system</p>
+</div>
+
+<div class="grid" id="products"></div>
+
+<!-- ADMIN -->
+<div id="adminPanel">
+  <h2>Admin Login</h2>
+
+  <input id="email" placeholder="Email">
+  <input id="pass" type="password" placeholder="Password">
+  <button onclick="login()">Login</button>
+
+  <hr>
+
+  <div id="adminTools" style="display:none;">
+    <h3>Add Product</h3>
+    <input id="name" placeholder="Name">
+    <input id="price" placeholder="Price">
+    <input id="image" placeholder="Image URL">
+
+    <button class="primary" onclick="addProduct()">Add Product</button>
+  </div>
+</div>
+
+<script type="module">
+
+// ───── FIREBASE ─────
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  deleteDoc,
+  doc,
+  onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+// 🔴 YOUR CONFIG HERE
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "XXXX",
+  appId: "XXXX"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+
+const ref = collection(db, "products");
+
+// ───── AUTH ─────
+window.login = function(){
+  signInWithEmailAndPassword(
+    auth,
+    document.getElementById("email").value,
+    document.getElementById("pass").value
+  )
+  .then(()=>alert("Admin logged in"))
+  .catch(e=>alert(e.message));
+};
+
+// ───── ADMIN OPEN ─────
+window.openAdmin = function(){
+  document.getElementById("adminPanel").style.display="block";
+};
+
+// ───── ADD PRODUCT ─────
+window.addProduct = async function(){
+  await addDoc(ref,{
+    name:document.getElementById("name").value,
+    price:document.getElementById("price").value,
+    image:document.getElementById("image").value
+  });
+  alert("Product added");
+};
+
+// ───── DELETE ─────
+window.del = async function(id){
+  await deleteDoc(doc(db,"products",id));
+};
+
+// ───── REALTIME STORE ─────
+function load(){
+  onSnapshot(ref,(snap)=>{
+    let html="";
+    snap.forEach(d=>{
+      let p=d.data();
+
+      html+=`
+        <div class="card">
+          <img src="${p.image}">
+          <h3>${p.name}</h3>
+          <p>$${p.price}</p>
+
+          <button class="primary">Buy</button>
+          <button class="danger" onclick="del('${d.id}')">Delete</button>
+        </div>
+      `;
+    });
+
+    document.getElementById("products").innerHTML=html;
+  });
+}
+
+// ───── ADMIN ACCESS ─────
+onAuthStateChanged(auth,user=>{
+  if(user){
+    document.getElementById("adminTools").style.display="block";
+  }
+});
+
+load();
+
+</script>
+
+</body>
+</html>
